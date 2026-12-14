@@ -4,3 +4,5 @@ compatibility_date = "2024-12-01"
 
 [vars]
 UPSTREAM_URL = "http://tools.c17tools.com/?api_proxy=1&page=sexy_baccarat_prediction"
+# ⚠️ Thay bằng key thật nếu mày có (base64url, 32 bytes)
+# DECRYPT_KEY_B64 = "your_32byte_key_base64url"
