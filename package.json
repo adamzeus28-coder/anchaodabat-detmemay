@@ -1,0 +1,15 @@
+{
+  "name": "zeuss-baccarat-proxy",
+  "version": "1.0.0",
+  "description": "Zeuss Baccarat AI Overlay",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "tail": "wrangler tail",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "wrangler": "^3.90.0"
+  }
+}
