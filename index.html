@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zeuss Baccarat · AI Overlay</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@500;700;900&display=swap');
+        
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; 
+            font-family: 'Roboto', sans-serif; background-color: #000; 
+        }
+        
+        #game-frame {
+            width: 100%; height: 100%; border: none;
+            position: absolute; top: 0; left: 0; z-index: 1;
+        }
+
+        #tool-window {
+            position: absolute;
+            top: 12%; right: 12%;
+            width: 148px;
+            background: #0f172a;
+            border: 1.5px solid #38bdf8;
+            border-radius: 8px;
+            box-shadow: 0 0 0 1px rgba(56,189,248,0.15), 0 8px 24px rgba(0,0,0,0.55);
+            z-index: 10;
+            display: flex; flex-direction: column;
+            color: #e2e8f0;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.25s ease;
+        }
+
+        .tool-header {
+            background: linear-gradient(135deg, #1e3a8a, #0e7490);
+            padding: 4px 6px;
+            display: flex; justify-content: space-between; align-items: center;
+            cursor: move; border-bottom: 1px solid rgba(56,189,248,0.4);
+            user-select: none;
+            touch-action: none;
+        }
+
+        .tool-title {
+            font-size: 9px; font-weight: 900; color: #fff;
+            display: flex; align-items: center; gap: 3px;
+            pointer-events: none; text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 6px rgba(56,189,248,0.8);
+        }
+
+        .tool-controls { display: flex; gap: 3px; }
+
+        .tool-btn {
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25);
+            color: #fff; cursor: pointer;
+            font-size: 8px; padding: 2px 4px; border-radius: 3px;
+            transition: 0.2s; display: flex; align-items: center; justify-content: center;
+            font-weight: 700;
+        }
+        .tool-btn:hover { background: rgba(56,189,248,0.45); }
+
+        .tool-content {
+            padding: 6px; display: flex; flex-direction: column; gap: 5px;
+        }
+
+        .prediction-box {
+            text-align: center; padding: 6px 4px;
+            background: #1e293b;
+            border-radius: 6px;
+            border: 2px solid #334155;
+            transition: all 0.35s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .prediction-box::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(56,189,248,0.6), transparent);
+        }
+
+        .prediction-box.tai {
+            background: linear-gradient(135deg, #7f1d1d, #b91c1c);
+            border-color: #f87171;
+            box-shadow: 0 0 12px rgba(248,113,113,0.45), inset 0 0 8px rgba(255,255,255,0.05);
+        }
+        .prediction-box.xiu {
+            background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+            border-color: #60a5fa;
+            box-shadow: 0 0 12px rgba(96,165,250,0.45), inset 0 0 8px rgba(255,255,255,0.05);
+        }
+
+        .prediction-label {
+            font-size: 7px; color: #94a3b8; text-transform: uppercase;
+            font-weight: 700; margin-bottom: 1px; letter-spacing: 1px;
+        }
+        .prediction-result {
+            font-size: 22px; font-weight: 900; line-height: 1;
+            letter-spacing: 0.5px;
+            text-shadow: 0 0 8px currentColor;
+            transition: transform 0.2s;
+        }
+
+        .prediction-box.tai .prediction-result { color: #fff; }
+        .prediction-box.xiu .prediction-result { color: #fff; }
+        .prediction-box:not(.tai):not(.xiu) .prediction-result { color: #64748b; }
+
+        .prediction-sub {
+            font-size: 8px; color: #94a3b8; margin-top: 4px;
+            display: flex; justify-content: space-between; padding: 0 2px;
+            font-weight: 700;
+        }
+        .prediction-sub span { color: #e2e8f0; }
+
+        .cau-info {
+            font-size: 8px; color: #7dd3fc; font-style: italic;
+            text-align: center; margin-top: 1px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            font-weight: 600;
+        }
+
+        .status-bar {
+            font-size: 7px; color: #cbd5e1; display: flex; align-items: center;
+            justify-content: center; gap: 4px; background: #0b1220;
+            padding: 3px; border-radius: 4px; font-weight: 700;
+            border: 1px solid rgba(56,189,248,0.2);
+            letter-spacing: 0.5px;
+        }
+
+        .status-dot {
+            width: 5px; height: 5px; border-radius: 50%; background: #10b981;
+            box-shadow: 0 0 4px #10b981; animation: blink 1.5s infinite;
+        }
+        @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        .status-dot.red { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
+
+        #win-notice {
+            position: absolute;
+            top: -36px; left: 50%; transform: translateX(-50%) scale(0.6);
+            background: linear-gradient(135deg, #16a34a, #22c55e);
+            color: #fff; font-size: 9px; font-weight: 900;
+            padding: 4px 10px; border-radius: 12px;
+            box-shadow: 0 4px 14px rgba(34,197,94,0.6), 0 0 20px rgba(34,197,94,0.5);
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            letter-spacing: 0.5px;
+            z-index: 20;
+        }
+        #win-notice.show {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+            animation: winPulse 0.8s ease-in-out infinite;
+        }
+        @keyframes winPulse {
+            0%,100% { box-shadow: 0 4px 14px rgba(34,197,94,0.6), 0 0 20px rgba(34,197,94,0.5); }
+            50% { box-shadow: 0 4px 14px rgba(34,197,94,0.9), 0 0 30px rgba(34,197,94,0.9); }
+        }
+
+        #restore-btn {
+            display: none; position: absolute; bottom: 20px; right: 20px;
+            width: 34px; height: 34px; background: #0f172a;
+            border: 1.5px solid #38bdf8;
+            border-radius: 50%; color: #38bdf8; z-index: 100; cursor: pointer;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.5), 0 0 12px rgba(56,189,248,0.4);
+            justify-content: center; align-items: center;
+            font-size: 15px;
+        }
+
+        #tool-window.hidden-tool { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <iframe id="game-frame" src="https://web.sunhot1.win" allowfullscreen></iframe>
+
+    <div id="restore-btn" onclick="toggleTool()">⚙️</div>
+
+    <div id="tool-window">
+        <div id="win-notice">🔔 DỰ ĐOÁN ĐÚNG!</div>
+
+        <div class="tool-header" id="drag-header">
+            <div class="tool-title">✦ ZEUSS BACCARAT</div>
+            <div class="tool-controls">
+                <button class="tool-btn" onclick="rotateTool()" title="Xoay">↻</button>
+                <button class="tool-btn" onclick="toggleTool()" title="Ẩn">−</button>
+            </div>
+        </div>
+        
+        <div class="tool-content">
+            <div class="prediction-box" id="pred-box">
+                <div class="prediction-label">Dự đoán</div>
+                <div class="prediction-result" id="pred-result">CHỜ...</div>
+                <div class="prediction-sub">
+                    <div>Phiên: <span id="stat-session">#---</span></div>
+                    <div>Tin cậy: <span id="stat-conf">--%</span></div>
+                </div>
+            </div>
+
+            <div class="cau-info">
+                <span id="stat-cau">Đang phân tích...</span>
+            </div>
+
+            <div class="status-bar">
+                <div class="status-dot" id="status-dot"></div>
+                <span id="status-text">Kết nối...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ═══════ KÉO THẢ UI ═══════ */
+        const toolWindow = document.getElementById('tool-window');
+        const dragHeader = document.getElementById('drag-header');
+        let isDragging = false, offsetX, offsetY;
+        let currentRotation = 0;
+
+        dragHeader.addEventListener('mousedown', startDrag);
+        dragHeader.addEventListener('touchstart', startDrag, {passive: false});
+
+        function startDrag(e) {
+            if (e.target.tagName === 'BUTTON') return;
+            isDragging = true;
+            const rect = toolWindow.getBoundingClientRect();
+            const clientX = e.clientX || e.touches[0].clientX;
+            const clientY = e.clientY || e.touches[0].clientY;
+            offsetX = clientX - rect.left;
+            offsetY = clientY - rect.top;
+            toolWindow.style.bottom = 'auto';
+            toolWindow.style.right = 'auto';
+            toolWindow.style.left = rect.left + 'px';
+            toolWindow.style.top = rect.top + 'px';
+        }
+
+        document.addEventListener('mousemove', onDrag);
+        document.addEventListener('touchmove', onDrag, {passive: false});
+
+        function onDrag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const clientX = e.clientX || e.touches[0].clientX;
+            const clientY = e.clientY || e.touches[0].clientY;
+            let newLeft = clientX - offsetX;
+            let newTop = clientY - offsetY;
+            const maxX = window.innerWidth - toolWindow.offsetWidth;
+            const maxY = window.innerHeight - toolWindow.offsetHeight;
+            if (newLeft < 0) newLeft = 0;
+            if (newTop < 0) newTop = 0;
+            if (newLeft > maxX) newLeft = maxX;
+            if (newTop > maxY) newTop = maxY;
+            toolWindow.style.left = newLeft + 'px';
+            toolWindow.style.top = newTop + 'px';
+        }
+
+        document.addEventListener('mouseup', () => isDragging = false);
+        document.addEventListener('touchend', () => isDragging = false);
+
+        /* ═══════ XOAY / ẨN HIỆN ═══════ */
+        function rotateTool() {
+            currentRotation = (currentRotation + 90) % 360;
+            toolWindow.style.transform = `rotate(${currentRotation}deg)`;
+        }
+        function toggleTool() {
+            if (toolWindow.style.display === 'none') {
+                toolWindow.style.display = 'flex';
+                document.getElementById('restore-btn').style.display = 'none';
+            } else {
+                toolWindow.style.display = 'none';
+                document.getElementById('restore-btn').style.display = 'flex';
+            }
+        }
+
+        /* ═══════ API CONFIG ═══════ */
+        const WORKER_URL = 'https://zeuss-baccarat-proxy.YOUR-SUBDOMAIN.workers.dev';
+        const DIRECT_API = 'http://tools.c17tools.com/?api_proxy=1&page=sexy_baccarat_prediction';
+        const PROXY_FALLBACK = 'https://api.allorigins.win/raw?url=';
+
+        let currentPred = null;
+        let currentPredSession = null;
+        let lastPredSession = null;
+        let winNoticeTimer = null;
+
+        async function fetchApi() {
+            // 1. Worker
+            try {
+                const r = await fetch(WORKER_URL + '?t=' + Date.now(), { cache: 'no-store' });
+                if (r.ok) {
+                    const j = await r.json();
+                    if (j && j.success === true) return j;
+                }
+            } catch (e) {}
+
+            // 2. Direct
+            try {
+                const r = await fetch(DIRECT_API + '&t=' + Date.now(), { cache: 'no-store' });
+                if (r.ok) {
+                    const j = await r.json();
+                    if (j && j.success === true) return j;
+                }
+            } catch (e) {}
+
+            // 3. Allorigins
+            const proxied = PROXY_FALLBACK + encodeURIComponent(DIRECT_API + '&t=' + Date.now());
+            const r3 = await fetch(proxied, { cache: 'no-store' });
+            if (!r3.ok) throw new Error('http ' + r3.status);
+            const txt = await r3.text();
+            try { return JSON.parse(txt); }
+            catch (e) {
+                const m = txt.match(/\{[\s\S]*\}/);
+                if (!m) throw new Error('no json');
+                return JSON.parse(m[0]);
+            }
+        }
+
+        async function fetchPrediction() {
+            try {
+                const json = await fetchApi();
+                
+                if (!json || json.success !== true || !Array.isArray(json.data) || !json.data.length) {
+                    updateStatus('Lỗi data', true);
+                    return;
+                }
+
+                // Chọn bàn tốt nhất
+                let best = null;
+                for (const t of json.data) {
+                    if (!t.du_doan) continue;
+                    const conf = Number(t.ty_le_tin_cay) || 0;
+                    const isDep = t.phan_tich_cau && t.phan_tich_cau.trang_thai_ban === 'CAU_DEP';
+                    const score = conf + (isDep ? 15 : 0);
+                    if (!best || score > best._score) {
+                        best = t;
+                        best._score = score;
+                    }
+                }
+                if (!best) { updateStatus('Chưa có bàn nào', true); return; }
+
+                const tableName = best.table_name || best.table_id;
+                const pred = (best.ma_du_doan || '').toUpperCase();
+                const predLabel = pred === 'P' ? 'PLAYER' : pred === 'B' ? 'BANKER' : pred === 'T' ? 'TIE' : '--';
+                const conf = Number(best.ty_le_tin_cay) || 0;
+                const phienTiep = Number(best.phien_hien_tai) + 1;
+                const cau = best.loai_cau || '...';
+
+                document.getElementById('stat-session').innerText = '#' + phienTiep + ' · B' + tableName;
+                document.getElementById('stat-conf').innerText = conf + '%';
+                document.getElementById('stat-cau').innerText = cau;
+
+                const predBox = document.getElementById('pred-box');
+                const predResult = document.getElementById('pred-result');
+                predResult.innerText = predLabel;
+
+                if (predLabel === 'BANKER' || predLabel === 'PLAYER') {
+                    predBox.className = 'prediction-box ' + (predLabel === 'BANKER' ? 'tai' : 'xiu');
+                } else {
+                    predBox.className = 'prediction-box';
+                }
+
+                // Phát hiện đúng 🔔
+                if (best.ls_du_doan_live && best.ls_du_doan_live.length > 0) {
+                    const last = best.ls_du_doan_live[0];
+                    if (last && last.trang_thai === 'DUNG') {
+                        if (lastPredSession !== null && last.phien > lastPredSession) {
+                            showWinNotice();
+                        }
+                    }
+                    lastPredSession = last.phien;
+                }
+
+                currentPred = pred;
+                currentPredSession = phienTiep;
+
+                updateStatus('Live · 3s', false);
+
+            } catch (err) {
+                updateStatus('Mất kết nối', true);
+            }
+        }
+
+        function showWinNotice() {
+            const el = document.getElementById('win-notice');
+            el.classList.add('show');
+            clearTimeout(winNoticeTimer);
+            winNoticeTimer = setTimeout(() => el.classList.remove('show'), 5000);
+        }
+
+        function updateStatus(text, isError) {
+            const el = document.getElementById('status-text');
+            const dot = document.getElementById('status-dot');
+            el.innerText = text;
+            if (isError) {
+                dot.classList.add('red');
+                el.style.color = '#ef4444';
+            } else {
+                dot.classList.remove('red');
+                el.style.color = '#cbd5e1';
+            }
+        }
+
+        fetchPrediction();
+        setInterval(fetchPrediction, 3000);
+    </script>
+</body>
+</html>
